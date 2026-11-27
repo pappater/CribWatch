@@ -12,6 +12,7 @@ import {
   Mic,
   MicOff,
   Moon,
+  PictureInPicture2,
   RefreshCw,
   Sun,
   Volume2,
@@ -74,15 +75,31 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
   isTalking,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const pipVideoRef = useRef<HTMLVideoElement | null>(null);
+  const pipTimerRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [muted, setMuted] = useState(false);
   const [localPreset, setLocalPreset] = useState<NightVisionPreset | null>(null);
   const [localGain, setLocalGain] = useState<number | null>(null);
   const [showControls, setShowControls] = useState(true);
+  const [pipActive, setPipActive] = useState(false);
 
   const effectivePreset = localPreset ?? camera.nightVision;
   const effectiveGain = localGain ?? camera.irGain;
   const cssFilter = getNightVisionCssFilter(effectivePreset, effectiveGain);
+  const cssFilterRef = useRef(cssFilter);
+  cssFilterRef.current = cssFilter;
+
+  const stopPipLoop = useCallback(() => {
+    if (pipTimerRef.current) {
+      window.clearInterval(pipTimerRef.current);
+      pipTimerRef.current = null;
+    }
+    if (pipVideoRef.current) {
+      pipVideoRef.current.srcObject = null;
+    }
+    setPipActive(false);
+  }, []);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -94,6 +111,85 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
       v.srcObject = null;
     }
   }, [stream]);
+
+  useEffect(() => {
+    return () => {
+      stopPipLoop();
+    };
+  }, [stopPipLoop]);
+
+  const handleTogglePip = async () => {
+    if (!('pictureInPictureEnabled' in document) || !document.pictureInPictureEnabled) {
+      return;
+    }
+
+    if (document.pictureInPictureElement) {
+      try {
+        await document.exitPictureInPicture();
+      } catch {
+        // Ignore
+      }
+      stopPipLoop();
+      return;
+    }
+
+    const srcVideo = videoRef.current;
+    const pipVideo = pipVideoRef.current;
+    if (!srcVideo || !stream) return;
+
+    try {
+      if (pipVideo && typeof HTMLCanvasElement.prototype.captureStream === 'function') {
+        const w = srcVideo.videoWidth ? Math.min(640, srcVideo.videoWidth) : 640;
+        const h =
+          srcVideo.videoWidth && srcVideo.videoHeight
+            ? Math.round((w * srcVideo.videoHeight) / srcVideo.videoWidth)
+            : 360;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        if (ctx) {
+          const drawFrame = () => {
+            if (srcVideo.readyState >= 2) {
+              ctx.filter = cssFilterRef.current;
+              ctx.drawImage(srcVideo, 0, 0, w, h);
+              ctx.filter = 'none';
+            }
+          };
+          drawFrame();
+          if (pipTimerRef.current) window.clearInterval(pipTimerRef.current);
+          pipTimerRef.current = window.setInterval(drawFrame, 1000 / 15);
+
+          const canvasStream = canvas.captureStream(15);
+          pipVideo.srcObject = canvasStream;
+          await pipVideo.play();
+
+          const onLeave = () => {
+            pipVideo.removeEventListener('leavepictureinpicture', onLeave);
+            stopPipLoop();
+          };
+          pipVideo.addEventListener('leavepictureinpicture', onLeave);
+
+          await pipVideo.requestPictureInPicture();
+          setPipActive(true);
+          return;
+        }
+      }
+
+      // Direct video element fallback
+      const onLeaveDirect = () => {
+        srcVideo.removeEventListener('leavepictureinpicture', onLeaveDirect);
+        setPipActive(false);
+      };
+      srcVideo.addEventListener('leavepictureinpicture', onLeaveDirect);
+      await srcVideo.requestPictureInPicture();
+      setPipActive(true);
+    } catch {
+      stopPipLoop();
+    }
+  };
 
   const handleDownloadSnapshot = () => {
     if (!videoRef.current) return;
@@ -123,6 +219,7 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
         expanded ? 'lg:col-span-2' : ''
       }`}
     >
+      <video ref={pipVideoRef} muted playsInline className="sr-only pointer-events-none" />
       <div className="relative aspect-video rounded-2xl bg-slate-950 flex items-center justify-center overflow-hidden">
         {stream ? (
           <video
@@ -162,8 +259,23 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              disabled={!stream}
+              onClick={() => void handleTogglePip()}
+              className={`min-h-[36px] px-2.5 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition ${
+                pipActive
+                  ? 'bg-teal-500 text-slate-950'
+                  : 'bg-black/55 text-slate-100 hover:bg-black/80'
+              }`}
+              title="Pop out floating always-on-top window (Picture-in-Picture)"
+              aria-label="Pop out video window"
+            >
+              <PictureInPicture2 className="w-4 h-4" />
+              <span className="hidden sm:inline">{pipActive ? 'Popped Out' : 'Pop Out'}</span>
+            </button>
+            <button
+              type="button"
               onClick={onReconnect}
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-black/50 text-slate-100 hover:bg-black/80 cursor-pointer"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-black/55 text-slate-100 hover:bg-black/80 cursor-pointer"
               title="Force ICE reconnect"
               aria-label="Reconnect stream"
             >
@@ -172,7 +284,7 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
             <button
               type="button"
               onClick={handleFullscreen}
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-black/50 text-slate-100 hover:bg-black/80 cursor-pointer"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-black/55 text-slate-100 hover:bg-black/80 cursor-pointer"
               title="Fullscreen"
               aria-label="Fullscreen camera feed"
             >

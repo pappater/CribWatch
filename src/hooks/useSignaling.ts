@@ -302,8 +302,34 @@ export function useSignaling({
 
     connect();
 
+    const ensureConnectedNow = () => {
+      if (disposed) return;
+      const cur = wsRef.current;
+      if (!cur || cur.readyState === WebSocket.CLOSED || cur.readyState === WebSocket.CLOSING) {
+        if (reconnectTimerRef.current) {
+          window.clearTimeout(reconnectTimerRef.current);
+          reconnectTimerRef.current = null;
+        }
+        attemptRef.current = 0;
+        connect();
+      } else if (cur.readyState === WebSocket.OPEN) {
+        cur.send(JSON.stringify({ type: 'ping' }));
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        ensureConnectedNow();
+      }
+    };
+
+    window.addEventListener('online', ensureConnectedNow);
+    document.addEventListener('visibilitychange', onVisibility);
+
     return () => {
       disposed = true;
+      window.removeEventListener('online', ensureConnectedNow);
+      document.removeEventListener('visibilitychange', onVisibility);
       if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
       if (pingTimerRef.current) window.clearInterval(pingTimerRef.current);
       wsRef.current?.close();

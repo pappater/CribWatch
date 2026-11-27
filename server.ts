@@ -26,6 +26,12 @@ interface RoomState {
   code: string;
   devices: Map<string, { info: DeviceInfo; ws: WebSocket }>;
   alerts: MonitorAlert[];
+  pendingDisconnects: Map<string, NodeJS.Timeout>;
+}
+
+interface AliveWebSocket extends WebSocket {
+  isAlive?: boolean;
+  lastActivityAt?: number;
 }
 
 const rooms = new Map<string, RoomState>();
@@ -38,6 +44,7 @@ function getOrCreateRoom(code: string): RoomState {
       code: normalized,
       devices: new Map(),
       alerts: [],
+      pendingDisconnects: new Map(),
     };
     rooms.set(normalized, room);
   }
@@ -138,7 +145,11 @@ async function startServer() {
     : http.createServer(app);
   const wss = new WebSocketServer({ server, path: '/ws' });
 
-  wss.on('connection', (ws) => {
+  wss.on('connection', (rawWs) => {
+    const ws = rawWs as AliveWebSocket;
+    ws.isAlive = true;
+    ws.lastActivityAt = Date.now();
+
     const client: ConnectedClient = {
       ws,
       deviceId: null,
@@ -147,10 +158,15 @@ async function startServer() {
     };
 
     ws.on('pong', () => {
+      ws.isAlive = true;
+      ws.lastActivityAt = Date.now();
       client.isAlive = true;
     });
 
     ws.on('message', (data) => {
+      ws.isAlive = true;
+      ws.lastActivityAt = Date.now();
+
       let msg: Record<string, unknown>;
       try {
         msg = JSON.parse(data.toString());
@@ -187,6 +203,12 @@ async function startServer() {
         }
 
         const room = getOrCreateRoom(roomCode);
+        const pendingTimer = room.pendingDisconnects.get(device.id);
+        if (pendingTimer) {
+          clearTimeout(pendingTimer);
+          room.pendingDisconnects.delete(device.id);
+        }
+
         client.roomCode = room.code;
         client.deviceId = device.id;
 
@@ -322,23 +344,41 @@ async function startServer() {
       if (client.roomCode && client.deviceId) {
         const room = rooms.get(client.roomCode);
         if (room) {
-          const leaving = room.devices.get(client.deviceId);
-          room.devices.delete(client.deviceId);
-          if (leaving && leaving.info.role === 'camera') {
-            const disconnectAlert: MonitorAlert = {
-              id: `conn-${client.deviceId}-${Date.now()}`,
-              cameraId: client.deviceId,
-              cameraName: leaving.info.name,
-              type: 'connection',
-              severity: 'warning',
-              message: `${leaving.info.name} disconnected from the nursery room.`,
-              timestamp: Date.now(),
-            };
-            room.alerts.unshift(disconnectAlert);
-            if (room.alerts.length > 60) room.alerts.length = 60;
-            broadcastToRoom(room, { type: 'alert:new', alert: disconnectAlert });
+          const currentEntry = room.devices.get(client.deviceId);
+          // Only remove if this exact WebSocket is still the active socket for this deviceId
+          if (!currentEntry || currentEntry.ws !== ws) {
+            return;
           }
-          if (room.devices.size === 0 && room.alerts.length === 0) {
+          const leavingInfo = currentEntry.info;
+          room.devices.delete(client.deviceId);
+
+          if (leavingInfo.role === 'camera') {
+            const devId = client.deviceId;
+            const prevTimer = room.pendingDisconnects.get(devId);
+            if (prevTimer) clearTimeout(prevTimer);
+
+            const timer = setTimeout(() => {
+              room.pendingDisconnects.delete(devId);
+              // Only alert if camera has not reconnected within 12 seconds
+              if (!room.devices.has(devId)) {
+                const disconnectAlert: MonitorAlert = {
+                  id: `conn-${devId}-${Date.now()}`,
+                  cameraId: devId,
+                  cameraName: leavingInfo.name,
+                  type: 'connection',
+                  severity: 'warning',
+                  message: `${leavingInfo.name} disconnected from the nursery room.`,
+                  timestamp: Date.now(),
+                };
+                room.alerts.unshift(disconnectAlert);
+                if (room.alerts.length > 60) room.alerts.length = 60;
+                broadcastToRoom(room, { type: 'alert:new', alert: disconnectAlert });
+              }
+            }, 12000);
+            room.pendingDisconnects.set(devId, timer);
+          }
+
+          if (room.devices.size === 0 && room.alerts.length === 0 && room.pendingDisconnects.size === 0) {
             rooms.delete(client.roomCode);
           } else if (room.devices.size > 0) {
             sendRoomState(room);
@@ -348,18 +388,22 @@ async function startServer() {
     });
   });
 
-  // WebSocket liveness watchdog
+  // WebSocket liveness watchdog (checks both RFC6455 pong and JSON message activity)
   const interval = setInterval(() => {
-    for (const ws of wss.clients) {
-      const ext = ws as WebSocket & { isAlive?: boolean };
-      if (ext.isAlive === false) {
-        ws.terminate();
+    const now = Date.now();
+    for (const rawWs of wss.clients) {
+      const ext = rawWs as AliveWebSocket;
+      const silentMs = now - (ext.lastActivityAt || now);
+      if (ext.isAlive === false && silentMs > 60000) {
+        ext.terminate();
         continue;
       }
       ext.isAlive = false;
-      ws.ping();
+      if (ext.readyState === WebSocket.OPEN) {
+        ext.ping();
+      }
     }
-  }, 25000);
+  }, 35000);
 
   wss.on('close', () => clearInterval(interval));
 

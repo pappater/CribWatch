@@ -1,0 +1,6 @@
+{
+  "name": "CribWatch",
+  "description": "Multi-device Android PWA baby monitor & nursery CCTV with low-light night vision, motion and cry alerts, two-way talk, and overnight stream stability.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

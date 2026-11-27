@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#090C10"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" stroke="#1E293B" stroke-width="4"/>
+  <!-- Outer night-vision aperture ring -->
+  <circle cx="256" cy="256" r="144" stroke="#F59E0B" stroke-width="14" stroke-opacity="0.25"/>
+  <circle cx="256" cy="256" r="112" stroke="#F59E0B" stroke-width="10"/>
+  <!-- Inner crescent / night-eye lens -->
+  <circle cx="256" cy="256" r="64" fill="#11161D" stroke="#10B981" stroke-width="8"/>
+  <path d="M270 212c-22 6-38 26-38 50 0 28 23 50 51 50 8 0 15-2 22-5-9 18-27 30-49 30-30 0-55-25-55-55 0-29 22-53 50-55 7 0 13 1 19 3z" fill="#F59E0B"/>
+  <circle cx="294" cy="224" r="10" fill="#10B981"/>
+</svg>

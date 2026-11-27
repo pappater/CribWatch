@@ -257,6 +257,14 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
 
           mediaStream = canvas.captureStream(effectiveFps);
         } else {
+          if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+            if (!window.isSecureContext) {
+              throw new Error(
+                `Insecure HTTP context (${window.location.origin}). Android Chrome blocks camera access over plain http:// on LAN IPs.`,
+              );
+            }
+            throw new Error('This browser does not support camera capture (getUserMedia unavailable).');
+          }
           mediaStream = await navigator.mediaDevices.getUserMedia({
             video: {
               facingMode: { ideal: facingMode },
@@ -831,9 +839,26 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
           <div className="text-sm font-semibold text-rose-800 dark:text-rose-200">
             Camera access paused: {cameraError}
           </div>
-          <p className="text-xs text-rose-700 dark:text-rose-200/80 leading-relaxed">
-            Ensure Chrome has Camera &amp; Microphone permission enabled over HTTPS, or test with a simulated nursery feed below.
-          </p>
+          {!window.isSecureContext ? (
+            <div className="text-xs text-rose-800 dark:text-rose-200/90 leading-relaxed space-y-1.5">
+              <p>
+                <strong>Quick Fix on Android Chrome (20 seconds):</strong>
+              </p>
+              <p>
+                1. Open <span className="font-mono font-semibold">chrome://flags/#unsafely-treat-insecure-origin-as-secure</span> on this phone.
+              </p>
+              <p>
+                2. Set to <strong>Enabled</strong>, paste <span className="font-mono font-semibold">{window.location.origin}</span> into the box, and tap <strong>Relaunch</strong>.
+              </p>
+              <p className="text-rose-700 dark:text-rose-300/80">
+                Or run <span className="font-mono font-semibold">npm run setup:https</span> on your laptop and open <span className="font-mono font-semibold">https://</span> instead.
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-rose-700 dark:text-rose-200/80 leading-relaxed">
+              Ensure Chrome has Camera &amp; Microphone permission enabled in Android site settings, or test with a simulated nursery feed below.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

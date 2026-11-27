@@ -37,6 +37,61 @@ function resolveSignalingWsUrl(customUrl?: string): string {
   return normalized.endsWith('/ws') ? normalized : `${normalized}/ws`;
 }
 
+function resolveApiBaseUrl(customUrl?: string): string {
+  const trimmed = customUrl?.trim();
+  if (!trimmed) return '';
+  let normalized = trimmed;
+  if (normalized.startsWith('wss://')) {
+    normalized = `https://${normalized.slice(6)}`;
+  } else if (normalized.startsWith('ws://')) {
+    normalized = `http://${normalized.slice(5)}`;
+  } else if (!normalized.startsWith('https://') && !normalized.startsWith('http://')) {
+    normalized = `https://${normalized}`;
+  }
+  return normalized.replace(/\/ws\/?$/, '').replace(/\/+$/, '');
+}
+
+function getAlertStorageKey(roomCode: string): string {
+  return `cribwatch_alerts_${roomCode.trim().toUpperCase() || 'DEFAULT'}`;
+}
+
+function loadCachedAlerts(roomCode: string): MonitorAlert[] {
+  try {
+    const raw = localStorage.getItem(getAlertStorageKey(roomCode));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCachedAlerts(roomCode: string, list: MonitorAlert[]) {
+  try {
+    localStorage.setItem(getAlertStorageKey(roomCode), JSON.stringify(list.slice(0, 60)));
+  } catch {
+    // Ignore storage quota errors (e.g. large snapshots)
+    try {
+      const stripped = list.slice(0, 30).map(({ snapshotDataUrl: _drop, ...rest }) => rest);
+      localStorage.setItem(getAlertStorageKey(roomCode), JSON.stringify(stripped));
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+function mergeAlerts(primary: MonitorAlert[], secondary: MonitorAlert[]): MonitorAlert[] {
+  const byId = new Map<string, MonitorAlert>();
+  for (const item of [...primary, ...secondary]) {
+    if (item?.id && !byId.has(item.id)) {
+      byId.set(item.id, item);
+    }
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .slice(0, 60);
+}
+
 export function useSignaling({
   roomCode,
   deviceInfo,
@@ -47,15 +102,19 @@ export function useSignaling({
   onRemoteCommand,
   onNewAlert,
 }: UseSignalingOptions) {
+  const normalizedRoom = roomCode.trim().toUpperCase() || '4829';
+
   const [wsStatus, setWsStatus] = useState<WsStatus>('disconnected');
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
-  const [alerts, setAlerts] = useState<MonitorAlert[]>([]);
+  const [alerts, setAlerts] = useState<MonitorAlert[]>(() => loadCachedAlerts(normalizedRoom));
   const [lastSyncAt, setLastSyncAt] = useState<number | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const pingTimerRef = useRef<number | null>(null);
   const attemptRef = useRef(0);
+  const seenAlertIdsRef = useRef<Set<string>>(new Set(loadCachedAlerts(normalizedRoom).map((a) => a.id)));
+
   const deviceInfoRef = useRef(deviceInfo);
   deviceInfoRef.current = deviceInfo;
 
@@ -68,6 +127,29 @@ export function useSignaling({
   const onNewAlertRef = useRef(onNewAlert);
   onNewAlertRef.current = onNewAlert;
 
+  // Hydrate room alerts from local cache + server REST endpoint whenever roomCode changes
+  useEffect(() => {
+    const cached = loadCachedAlerts(normalizedRoom);
+    seenAlertIdsRef.current = new Set(cached.map((a) => a.id));
+    setAlerts(cached);
+
+    const base = resolveApiBaseUrl(signalingUrl);
+    fetch(`${base}/api/alerts/${encodeURIComponent(normalizedRoom)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { alerts?: MonitorAlert[] } | null) => {
+        if (!data?.alerts) return;
+        for (const a of data.alerts) {
+          seenAlertIdsRef.current.add(a.id);
+        }
+        setAlerts((prev) => {
+          const merged = mergeAlerts(data.alerts || [], prev);
+          saveCachedAlerts(normalizedRoom, merged);
+          return merged;
+        });
+      })
+      .catch(() => {});
+  }, [normalizedRoom, signalingUrl]);
+
   const sendRaw = useCallback((payload: unknown) => {
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -78,7 +160,7 @@ export function useSignaling({
   }, []);
 
   useEffect(() => {
-    if (!enabled || !roomCode || !deviceInfoRef.current) {
+    if (!enabled || !normalizedRoom || !deviceInfoRef.current) {
       setWsStatus('disconnected');
       setDevices([]);
       return;
@@ -107,7 +189,7 @@ export function useSignaling({
           ws.send(
             JSON.stringify({
               type: 'room:join',
-              roomCode,
+              roomCode: normalizedRoom,
               device: deviceInfoRef.current,
             }),
           );
@@ -152,17 +234,39 @@ export function useSignaling({
         }
 
         if (type === 'room:alerts') {
-          setAlerts((msg.alerts as MonitorAlert[]) || []);
+          const incoming = (msg.alerts as MonitorAlert[]) || [];
+          if (incoming.length === 0 && msg.cleared === true) {
+            seenAlertIdsRef.current.clear();
+            setAlerts([]);
+            saveCachedAlerts(normalizedRoom, []);
+            return;
+          }
+          for (const a of incoming) {
+            seenAlertIdsRef.current.add(a.id);
+          }
+          setAlerts((prev) => {
+            const merged = mergeAlerts(incoming, prev);
+            saveCachedAlerts(normalizedRoom, merged);
+            return merged;
+          });
           return;
         }
 
         if (type === 'alert:new') {
           const alert = msg.alert as MonitorAlert;
+          if (!alert?.id) return;
+          const isNew = !seenAlertIdsRef.current.has(alert.id);
+          seenAlertIdsRef.current.add(alert.id);
+
           setAlerts((prev) => {
-            if (prev.some((a) => a.id === alert.id)) return prev;
-            return [alert, ...prev].slice(0, 60);
+            const merged = mergeAlerts([alert], prev);
+            saveCachedAlerts(normalizedRoom, merged);
+            return merged;
           });
-          onNewAlertRef.current?.(alert);
+
+          if (isNew) {
+            onNewAlertRef.current?.(alert);
+          }
           return;
         }
 
@@ -205,7 +309,7 @@ export function useSignaling({
       wsRef.current?.close();
       wsRef.current = null;
     };
-  }, [roomCode, enabled, autoReconnect, signalingUrl]);
+  }, [normalizedRoom, enabled, autoReconnect, signalingUrl]);
 
   const updateDeviceState = useCallback(
     (patch: Partial<DeviceInfo>, lightweight = false) => {
@@ -233,19 +337,34 @@ export function useSignaling({
 
   const triggerAlert = useCallback(
     (alert: MonitorAlert) => {
+      const isNew = !seenAlertIdsRef.current.has(alert.id);
+      seenAlertIdsRef.current.add(alert.id);
+
       setAlerts((prev) => {
-        if (prev.some((a) => a.id === alert.id)) return prev;
-        return [alert, ...prev].slice(0, 60);
+        const merged = mergeAlerts([alert], prev);
+        saveCachedAlerts(normalizedRoom, merged);
+        return merged;
       });
+
+      if (isNew) {
+        onNewAlertRef.current?.(alert);
+      }
+
       sendRaw({ type: 'alert:trigger', alert });
     },
-    [sendRaw],
+    [normalizedRoom, sendRaw],
   );
 
   const clearAlerts = useCallback(() => {
+    seenAlertIdsRef.current.clear();
     setAlerts([]);
+    saveCachedAlerts(normalizedRoom, []);
     sendRaw({ type: 'alerts:clear' });
-  }, [sendRaw]);
+    const base = resolveApiBaseUrl(signalingUrl);
+    void fetch(`${base}/api/alerts/${encodeURIComponent(normalizedRoom)}`, {
+      method: 'DELETE',
+    }).catch(() => {});
+  }, [normalizedRoom, sendRaw, signalingUrl]);
 
   return {
     wsStatus,

@@ -102,6 +102,27 @@ async function startServer() {
     });
   });
 
+  app.get('/api/alerts/:roomCode', (req, res) => {
+    const code = String(req.params.roomCode || '').trim().toUpperCase();
+    const room = rooms.get(code);
+    res.json({ roomCode: code, alerts: room ? room.alerts : [] });
+  });
+
+  app.delete('/api/alerts/:roomCode', (req, res) => {
+    const code = String(req.params.roomCode || '').trim().toUpperCase();
+    const room = rooms.get(code);
+    if (room) {
+      room.alerts = [];
+      broadcastToRoom(room, {
+        type: 'room:alerts',
+        roomCode: room.code,
+        alerts: [],
+        cleared: true,
+      });
+    }
+    res.json({ ok: true, roomCode: code });
+  });
+
   const certPath = process.env.SSL_CERT_PATH || path.resolve(__dirname, 'certs', 'cert.pem');
   const keyPath = process.env.SSL_KEY_PATH || path.resolve(__dirname, 'certs', 'key.pem');
   const useHttps = fs.existsSync(certPath) && fs.existsSync(keyPath);
@@ -157,9 +178,9 @@ async function startServer() {
           const prevRoom = rooms.get(client.roomCode);
           if (prevRoom) {
             prevRoom.devices.delete(client.deviceId);
-            if (prevRoom.devices.size === 0) {
+            if (prevRoom.devices.size === 0 && prevRoom.alerts.length === 0) {
               rooms.delete(client.roomCode);
-            } else {
+            } else if (prevRoom.devices.size > 0) {
               sendRoomState(prevRoom);
             }
           }
@@ -291,6 +312,7 @@ async function startServer() {
           type: 'room:alerts',
           roomCode: room.code,
           alerts: [],
+          cleared: true,
         });
         return;
       }
@@ -316,9 +338,9 @@ async function startServer() {
             if (room.alerts.length > 60) room.alerts.length = 60;
             broadcastToRoom(room, { type: 'alert:new', alert: disconnectAlert });
           }
-          if (room.devices.size === 0) {
+          if (room.devices.size === 0 && room.alerts.length === 0) {
             rooms.delete(client.roomCode);
-          } else {
+          } else if (room.devices.size > 0) {
             sendRoomState(room);
           }
         }

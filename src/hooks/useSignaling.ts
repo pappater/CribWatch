@@ -133,6 +133,12 @@ export function useSignaling({
     seenAlertIdsRef.current = new Set(cached.map((a) => a.id));
     setAlerts(cached);
 
+    const isStaticGhPagesWithoutSignal =
+      typeof window !== 'undefined' &&
+      window.location.hostname.endsWith('github.io') &&
+      !signalingUrl?.trim();
+    if (isStaticGhPagesWithoutSignal) return;
+
     const base = resolveApiBaseUrl(signalingUrl);
     fetch(`${base}/api/alerts/${encodeURIComponent(normalizedRoom)}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -160,7 +166,12 @@ export function useSignaling({
   }, []);
 
   useEffect(() => {
-    if (!enabled || !normalizedRoom || !deviceInfoRef.current) {
+    const isStaticGhPagesWithoutSignal =
+      typeof window !== 'undefined' &&
+      window.location.hostname.endsWith('github.io') &&
+      !signalingUrl?.trim();
+
+    if (!enabled || !normalizedRoom || !deviceInfoRef.current || isStaticGhPagesWithoutSignal) {
       setWsStatus('disconnected');
       setDevices([]);
       return;

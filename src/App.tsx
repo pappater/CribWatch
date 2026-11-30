@@ -384,6 +384,29 @@ export default function App() {
           </button>
         </div>
 
+        {/* GitHub Pages Static Hosting Notice (when hosted on *.github.io) */}
+        {activeTab === 'monitor' &&
+          activeRole === null &&
+          typeof window !== 'undefined' &&
+          window.location.hostname.endsWith('github.io') &&
+          !signalingUrl.trim() && (
+            <div className="rounded-3xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 p-4 sm:p-5 space-y-2.5">
+              <div className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                GitHub Pages Hosting Detected — Connect Signaling Server
+              </div>
+              <p className="text-xs text-amber-800 dark:text-amber-200/90 leading-relaxed">
+                GitHub Pages serves static files only, so paste your signaling server’s <span className="font-mono font-semibold">wss://</span> URL below (for example from <span className="font-mono">cloudflared tunnel --url http://localhost:3000</span> or a deployed Node server). Video &amp; audio still stream directly over your home Wi-Fi.
+              </p>
+              <input
+                type="url"
+                value={signalingUrl}
+                onChange={(e) => handleChangeSignalingUrl(e.target.value)}
+                placeholder="Paste wss://your-tunnel.trycloudflare.com"
+                className="w-full min-h-[44px] rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-white dark:bg-slate-950 px-3.5 font-mono text-xs text-slate-900 dark:text-amber-300 focus:outline-none focus:border-teal-600"
+              />
+            </div>
+          )}
+
         {/* Lobby / Hardware Launcher (only when no role is running yet and on Monitor tab) */}
         {activeTab === 'monitor' && activeRole === null && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">

@@ -41,13 +41,32 @@ export const StabilityAndSetupView: React.FC<StabilityAndSetupViewProps> = ({
   const [netInfo, setNetInfo] = useState<NetworkInfo | null>(null);
 
   useEffect(() => {
-    fetch('/api/network-info')
+    const trimmed = signalingUrl.trim();
+    const isGhPagesWithoutSignal =
+      typeof window !== 'undefined' &&
+      window.location.hostname.endsWith('github.io') &&
+      !trimmed;
+    if (isGhPagesWithoutSignal) return;
+
+    let base = '';
+    if (trimmed) {
+      base = trimmed
+        .replace(/^wss:\/\//, 'https://')
+        .replace(/^ws:\/\//, 'http://')
+        .replace(/\/ws\/?$/, '')
+        .replace(/\/+$/, '');
+      if (!base.startsWith('http://') && !base.startsWith('https://')) {
+        base = `https://${base}`;
+      }
+    }
+
+    fetch(`${base}/api/network-info`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: NetworkInfo | null) => {
         if (data) setNetInfo(data);
       })
       .catch(() => {});
-  }, []);
+  }, [signalingUrl]);
 
   const toggleSetting = (key: keyof StabilitySettings) => {
     onChangeStability({

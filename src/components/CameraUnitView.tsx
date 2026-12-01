@@ -799,18 +799,18 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
       <audio ref={talkAudioRef} autoPlay playsInline className="hidden" />
 
       {/* Camera Console Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] p-4 sm:p-5">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
-            <span className={wsStatus === 'connected' ? 'text-teal-700 dark:text-teal-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold'}>
-              {wsStatus === 'connected' ? 'BROADCASTING' : 'RECONNECTING'}
+          <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400 tabular-nums">
+            <span className={wsStatus === 'connected' ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold'}>
+              {wsStatus === 'connected' ? 'Live' : 'Reconnecting'}
             </span>
             <span aria-hidden="true">·</span>
-            <span>ROOM {roomCode}</span>
+            <span>Room {roomCode}</span>
             <span aria-hidden="true">·</span>
-            <span>{viewerCount} VIEWER{viewerCount === 1 ? '' : 'S'}</span>
+            <span>{viewerCount} viewer{viewerCount === 1 ? '' : 's'}</span>
           </div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white truncate mt-0.5">
+          <h2 className="font-display text-lg font-semibold text-stone-900 dark:text-white truncate mt-0.5">
             {device.name}
           </h2>
         </div>
@@ -819,17 +819,17 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
           <button
             type="button"
             onClick={() => onUpdateDevice({ blackoutActive: true })}
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-700 hover:bg-teal-600 dark:bg-teal-500 dark:hover:bg-teal-400 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white dark:text-slate-950 active:scale-[0.98] transition whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 px-4 py-2.5 min-h-[42px] text-xs font-semibold text-white dark:text-stone-950 active:scale-[0.98] transition whitespace-nowrap shrink-0 cursor-pointer"
           >
             <EyeOff className="w-4 h-4" />
-            <span>Blackout OLED</span>
+            <span>Blackout</span>
           </button>
           <button
             type="button"
             onClick={onLeaveCamera}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 min-h-[44px] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Switch Role
+            Leave
           </button>
         </div>
       </div>
@@ -880,8 +880,8 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Optical Viewfinder Card */}
-        <div className="lg:col-span-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] p-3 sm:p-4 space-y-3">
-          <div className="relative aspect-video rounded-2xl bg-slate-950 flex items-center justify-center overflow-hidden">
+        <div className="lg:col-span-7 rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] p-3 sm:p-4 space-y-3">
+          <div className="relative aspect-video rounded-2xl bg-stone-950 flex items-center justify-center overflow-hidden">
             <video
               ref={videoRef}
               muted
@@ -893,18 +893,18 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
 
             {device.motionEnabled && motionZoneCribOnly && (
               <div
-                className="pointer-events-none absolute inset-[15%] rounded-2xl border border-dashed border-teal-400/60"
+                className="pointer-events-none absolute inset-[15%] rounded-2xl border border-dashed border-emerald-400/60"
                 aria-hidden="true"
               >
-                <span className="absolute -top-5 left-1 font-mono text-[10px] text-teal-300">
-                  CRIB MOTION ZONE
+                <span className="absolute -top-5 left-1 font-mono text-[10px] text-emerald-300">
+                  Crib zone
                 </span>
               </div>
             )}
 
             <div className="absolute top-0 inset-x-0 p-3 bg-gradient-to-b from-black/75 to-transparent flex items-center justify-between gap-2 text-xs font-mono">
-              <div className="flex items-center gap-2 text-slate-100">
-                <span className="text-teal-300 font-semibold">
+              <div className="flex items-center gap-2 text-stone-100">
+                <span className="text-emerald-300 font-semibold">
                   {device.nightVision === 'off' ? 'CAM' : device.nightVision.toUpperCase()}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -914,23 +914,23 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
                     <span aria-hidden="true">·</span>
                     <span className="text-emerald-300 inline-flex items-center gap-1">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      WAKE LOCK
+                      Awake
                     </span>
                   </>
                 )}
               </div>
               {talkIncoming && (
                 <span className="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-semibold">
-                  PARENT SPEAKING
+                  Parent speaking
                 </span>
               )}
             </div>
 
-            <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-slate-100">
+            <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-stone-100 tabular-nums">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5 text-teal-300" />
-                  Motion {motionPct}%
+                  <Activity className="w-3.5 h-3.5 text-emerald-300" />
+                  {motionPct}%
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1.5">
@@ -945,7 +945,7 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
                   ) : (
                     <BatteryLow className="w-3.5 h-3.5 text-amber-300" />
                   )}
-                  {device.batteryLevel}% {device.isCharging ? 'Charging' : 'Battery'}
+                  {device.batteryLevel}%
                 </span>
               )}
             </div>
@@ -959,10 +959,10 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
                 onUpdateDevice({ facingMode: next });
                 void startCamera(device.streamProfile, next, false);
               }}
-              className="min-h-[44px] px-3 py-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-3 py-2 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <RefreshCw className="w-4 h-4 text-slate-500" />
-              <span>Flip Lens</span>
+              <RefreshCw className="w-4 h-4 text-stone-500" />
+              <span>Flip</span>
             </button>
 
             <button
@@ -971,12 +971,12 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
               onClick={() => void applyTorch(!device.torchOn)}
               className={`min-h-[44px] px-3 py-2 rounded-2xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 device.torchOn
-                  ? 'border-teal-600 bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-300'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200'
+                  ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                  : 'border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 text-stone-700 dark:text-stone-200'
               }`}
             >
               <Flashlight className="w-4 h-4" />
-              <span>{device.torchSupported ? (device.torchOn ? 'Torch On' : 'Torch Off') : 'No Torch'}</span>
+              <span>{device.torchSupported ? (device.torchOn ? 'Torch On' : 'Torch') : 'No Torch'}</span>
             </button>
 
             <button
@@ -984,8 +984,8 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
               onClick={() => onUpdateDevice({ screenGlow: !device.screenGlow })}
               className={`min-h-[44px] px-3 py-2 rounded-2xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
                 device.screenGlow
-                  ? 'border-teal-600 bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-300'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200'
+                  ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                  : 'border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 text-stone-700 dark:text-stone-200'
               }`}
             >
               <Sun className="w-4 h-4" />
@@ -995,32 +995,32 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
             <button
               type="button"
               onClick={() => onUpdateDevice({ blackoutActive: true })}
-              className="min-h-[44px] px-3 py-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-3 py-2 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Eye className="w-4 h-4 text-slate-500" />
-              <span>Dim OLED</span>
+              <Eye className="w-4 h-4 text-stone-500" />
+              <span>Blackout</span>
             </button>
           </div>
         </div>
 
-        {/* Tactile Instrument Side Panel */}
+        {/* Minimal Controls Panel */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] p-4 sm:p-5 space-y-4">
+          <div className="rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Night Vision Optics
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-white">
+                Night vision
               </h3>
-              <span className="font-mono text-xs font-semibold text-teal-700 dark:text-teal-400">
-                Gain {device.irGain.toFixed(1)}x
+              <span className="font-mono text-xs font-semibold text-emerald-800 dark:text-emerald-400 tabular-nums">
+                {device.irGain.toFixed(1)}x
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
               {(
                 [
                   { id: 'ir-green', label: 'IR Green' },
                   { id: 'ir-mono', label: 'IR Mono' },
-                  { id: 'low-light', label: 'Low-Light' },
+                  { id: 'low-light', label: 'Boost' },
                   { id: 'off', label: 'Natural' },
                 ] as const
               ).map((preset) => (
@@ -1028,10 +1028,10 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
                   key={preset.id}
                   type="button"
                   onClick={() => handleSetNightVision(preset.id)}
-                  className={`min-h-[40px] px-2 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                  className={`min-h-[38px] px-2 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
                     device.nightVision === preset.id
-                      ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-white shadow-xs'
+                      : 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
                   {preset.label}
@@ -1039,56 +1039,51 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
               ))}
             </div>
 
-            <div>
-              <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1.5">
-                <span>Low-Light Digital Gain</span>
-                <span className="font-mono">{Math.round(device.irGain * 100)}%</span>
-              </div>
-              <input
-                type="range"
-                min={1}
-                max={3.5}
-                step={0.1}
-                value={device.irGain}
-                onChange={(e) => onUpdateDevice({ irGain: Number(e.target.value) })}
-                className="w-full accent-teal-700 dark:accent-teal-400 cursor-pointer"
-              />
-            </div>
+            <input
+              type="range"
+              min={1}
+              max={3.5}
+              step={0.1}
+              value={device.irGain}
+              onChange={(e) => onUpdateDevice({ irGain: Number(e.target.value) })}
+              className="w-full accent-emerald-800 dark:accent-emerald-400 cursor-pointer"
+              aria-label="Low-light digital gain"
+            />
           </div>
 
-          <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] p-4 sm:p-5 space-y-4">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Motion &amp; Cry Sensors
+          <div className="rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] p-4 sm:p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-stone-900 dark:text-white">
+              Alerts
             </h3>
 
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Motion Detection
+                  <div className="text-xs font-semibold text-stone-800 dark:text-stone-200">
+                    Motion
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Activity: <span className="font-mono text-teal-700 dark:text-teal-400">{motionPct}%</span>
+                  <div className="text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
+                    {motionPct}%
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setMotionZoneCribOnly((v) => !v)}
-                    className="min-h-[36px] px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    className="min-h-[34px] px-2.5 rounded-xl border border-stone-200 dark:border-stone-700 text-[11px] font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 cursor-pointer"
                   >
-                    {motionZoneCribOnly ? 'Crib Zone' : 'Full Frame'}
+                    {motionZoneCribOnly ? 'Crib Zone' : 'Full'}
                   </button>
                   <button
                     type="button"
                     onClick={() => onUpdateDevice({ motionEnabled: !device.motionEnabled })}
-                    className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold cursor-pointer ${
+                    className={`min-h-[34px] px-3 rounded-xl text-xs font-semibold cursor-pointer ${
                       device.motionEnabled
-                        ? 'bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                        ? 'bg-emerald-800 text-white dark:bg-emerald-400 dark:text-stone-950'
+                        : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
                     }`}
                   >
-                    {device.motionEnabled ? 'Armed' : 'Off'}
+                    {device.motionEnabled ? 'On' : 'Off'}
                   </button>
                 </div>
               </div>
@@ -1099,32 +1094,31 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
                 max={95}
                 value={device.motionSensitivity}
                 onChange={(e) => onUpdateDevice({ motionSensitivity: Number(e.target.value) })}
-                className="w-full accent-teal-700 dark:accent-teal-400 cursor-pointer"
+                className="w-full accent-emerald-800 dark:accent-emerald-400 cursor-pointer"
                 aria-label="Motion detection sensitivity"
               />
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+            <div className="pt-3 border-t border-stone-100 dark:border-stone-800 space-y-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Cry &amp; Noise Trigger
+                  <div className="text-xs font-semibold text-stone-800 dark:text-stone-200">
+                    Sound / Cry
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Level: <span className="font-mono text-rose-600 dark:text-rose-400">{audioDb} dB</span> · Trigger ≥{' '}
-                    <span className="font-mono">{device.audioThresholdDb} dB</span>
+                  <div className="text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
+                    {audioDb} dB · Trigger {device.audioThresholdDb} dB
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => onUpdateDevice({ audioAlertEnabled: !device.audioAlertEnabled })}
-                  className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold cursor-pointer ${
+                  className={`min-h-[34px] px-3 rounded-xl text-xs font-semibold cursor-pointer ${
                     device.audioAlertEnabled
                       ? 'bg-rose-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                      : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
                   }`}
                 >
-                  {device.audioAlertEnabled ? 'Armed' : 'Off'}
+                  {device.audioAlertEnabled ? 'On' : 'Off'}
                 </button>
               </div>
 
@@ -1140,50 +1134,38 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
             </div>
           </div>
 
-          <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] p-4 sm:p-5 space-y-4">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Overnight Stream &amp; Lullaby
-            </h3>
-
-            <div className="grid grid-cols-1 gap-1.5">
-              {(Object.keys(STREAM_PROFILES) as StreamProfileId[]).map((pid) => {
-                const prof = STREAM_PROFILES[pid];
-                const active = device.streamProfile === pid;
-                return (
-                  <button
-                    key={pid}
-                    type="button"
-                    onClick={() => {
-                      onUpdateDevice({ streamProfile: pid });
-                      void startCamera(pid, device.facingMode, isTestPattern);
-                    }}
-                    className={`text-left px-3.5 py-2.5 rounded-2xl border transition cursor-pointer ${
-                      active
-                        ? 'border-teal-600 dark:border-teal-500 bg-teal-50/70 dark:bg-teal-500/10 text-slate-900 dark:text-white'
-                        : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <div className="text-xs font-semibold">{prof.label}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      {prof.description}
-                    </div>
-                  </button>
-                );
-              })}
+          <div className="rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-white">
+                Video &amp; Sound
+              </h3>
+              <select
+                value={device.streamProfile}
+                onChange={(e) => {
+                  const pid = e.target.value as StreamProfileId;
+                  onUpdateDevice({ streamProfile: pid });
+                  void startCamera(pid, device.facingMode, isTestPattern);
+                }}
+                aria-label="Camera quality profile"
+                className="min-h-[36px] rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 px-2.5 text-xs font-medium text-stone-700 dark:text-stone-200 cursor-pointer"
+              >
+                {(Object.keys(STREAM_PROFILES) as StreamProfileId[]).map((pid) => (
+                  <option key={pid} value={pid}>
+                    {STREAM_PROFILES[pid].label}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs text-slate-700 dark:text-slate-300 font-semibold inline-flex items-center gap-1.5">
+                <span className="text-xs text-stone-600 dark:text-stone-400 font-medium inline-flex items-center gap-1.5">
                   {device.lullaby === 'off' ? (
-                    <VolumeX className="w-3.5 h-3.5 text-slate-400" />
+                    <VolumeX className="w-3.5 h-3.5 text-stone-400" />
                   ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                    <Volume2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                   )}
-                  Nursery White Noise
-                </span>
-                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                  {device.lullaby === 'off' ? 'Silent' : device.lullaby}
+                  White noise
                 </span>
               </div>
               <div className="grid grid-cols-4 gap-1.5">
@@ -1199,10 +1181,10 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
                     key={track.id}
                     type="button"
                     onClick={() => handleSetLullaby(track.id)}
-                    className={`min-h-[40px] rounded-xl text-xs font-semibold border cursor-pointer ${
+                    className={`min-h-[38px] rounded-xl text-xs font-semibold border cursor-pointer ${
                       device.lullaby === track.id
-                        ? 'border-teal-600 bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950'
-                        : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
+                        ? 'border-emerald-700 bg-emerald-800 text-white dark:bg-emerald-400 dark:text-stone-950'
+                        : 'border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 text-stone-600 dark:text-stone-400'
                     }`}
                   >
                     {track.label}
@@ -1212,16 +1194,16 @@ export const CameraUnitView: React.FC<CameraUnitViewProps> = ({
             </div>
 
             {!isTestPattern && (
-              <div className="pt-1 flex items-center justify-between text-[11px] text-slate-500">
+              <div className="pt-1 flex items-center justify-between text-[11px] text-stone-500">
                 <span className="inline-flex items-center gap-1">
-                  <Camera className="w-3.5 h-3.5" /> Hardware camera active
+                  <Camera className="w-3.5 h-3.5" /> Hardware camera
                 </span>
                 <button
                   type="button"
                   onClick={() => void startCamera(device.streamProfile, device.facingMode, true)}
-                  className="text-teal-700 dark:text-teal-400 hover:underline cursor-pointer font-medium"
+                  className="text-emerald-800 dark:text-emerald-400 hover:underline cursor-pointer font-medium"
                 >
-                  Use Test Pattern
+                  Use test feed
                 </button>
               </div>
             )}

@@ -215,12 +215,12 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] p-3 sm:p-4 flex flex-col gap-3 ${
+      className={`rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] p-3 sm:p-4 flex flex-col gap-3 ${
         expanded ? 'lg:col-span-2' : ''
       }`}
     >
       <video ref={pipVideoRef} muted playsInline className="sr-only pointer-events-none" />
-      <div className="relative aspect-video rounded-2xl bg-slate-950 flex items-center justify-center overflow-hidden">
+      <div className="relative aspect-video rounded-2xl bg-stone-950 flex items-center justify-center overflow-hidden">
         {stream ? (
           <video
             ref={videoRef}
@@ -232,28 +232,28 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
           />
         ) : (
           <div className="text-center p-6">
-            <RefreshCw className="w-7 h-7 text-teal-400 animate-spin mx-auto mb-2" />
-            <p className="text-xs font-medium text-slate-300">
-              Negotiating local WebRTC stream with {camera.name}...
+            <RefreshCw className="w-6 h-6 text-emerald-400 animate-spin mx-auto mb-2" />
+            <p className="text-xs font-medium text-stone-300">
+              Connecting to {camera.name}...
             </p>
           </div>
         )}
 
         <div className="absolute top-0 inset-x-0 p-3 bg-gradient-to-b from-black/80 via-black/35 to-transparent flex items-center justify-between gap-2">
-          <div className="min-w-0 flex items-center gap-2 text-xs font-mono">
+          <div className="min-w-0 flex items-center gap-2 text-xs">
             <span
               className={`font-semibold ${
                 stalled
                   ? 'text-amber-300'
                   : rtcState === 'connected'
-                    ? 'text-teal-300'
+                    ? 'text-emerald-300'
                     : 'text-amber-300'
               }`}
             >
-              {stalled ? 'RECOVERING' : rtcState === 'connected' ? 'LIVE' : 'CONNECTING'}
+              {stalled ? 'Recovering' : rtcState === 'connected' ? 'Live' : 'Connecting'}
             </span>
-            <span aria-hidden="true" className="text-slate-500">·</span>
-            <span className="text-white font-sans font-semibold truncate">{camera.name}</span>
+            <span aria-hidden="true" className="text-stone-400">·</span>
+            <span className="text-white font-semibold truncate">{camera.name}</span>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -261,12 +261,12 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
               type="button"
               disabled={!stream}
               onClick={() => void handleTogglePip()}
-              className={`min-h-[36px] px-2.5 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition ${
+              className={`min-h-[36px] px-2.5 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition whitespace-nowrap ${
                 pipActive
-                  ? 'bg-teal-500 text-slate-950'
-                  : 'bg-black/55 text-slate-100 hover:bg-black/80'
+                  ? 'bg-emerald-400 text-stone-950'
+                  : 'bg-black/55 text-stone-100 hover:bg-black/80'
               }`}
-              title="Pop out floating always-on-top window (Picture-in-Picture)"
+              title="Pop out floating window"
               aria-label="Pop out video window"
             >
               <PictureInPicture2 className="w-4 h-4" />
@@ -275,8 +275,8 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
             <button
               type="button"
               onClick={onReconnect}
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-black/55 text-slate-100 hover:bg-black/80 cursor-pointer"
-              title="Force ICE reconnect"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-black/55 text-stone-100 hover:bg-black/80 cursor-pointer"
+              title="Reconnect"
               aria-label="Reconnect stream"
             >
               <RefreshCw className="w-4 h-4" />
@@ -284,7 +284,7 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
             <button
               type="button"
               onClick={handleFullscreen}
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-black/55 text-slate-100 hover:bg-black/80 cursor-pointer"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-black/55 text-stone-100 hover:bg-black/80 cursor-pointer"
               title="Fullscreen"
               aria-label="Fullscreen camera feed"
             >
@@ -293,22 +293,20 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
           </div>
         </div>
 
-        <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-100">
+        <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-stone-100 tabular-nums">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex items-center gap-1">
-              <Activity className="w-3.5 h-3.5 text-teal-300" />
+              <Activity className="w-3.5 h-3.5 text-emerald-300" />
               {camera.motionScore}%
             </span>
-            <span aria-hidden="true" className="text-slate-500">·</span>
+            <span aria-hidden="true" className="text-stone-400">·</span>
             <span>{camera.audioDb} dB</span>
-            <span aria-hidden="true" className="text-slate-500">·</span>
-            <span className="text-slate-300">{effectivePreset.toUpperCase()}</span>
           </div>
 
           {camera.batteryLevel !== null && (
             <span
               className={`inline-flex items-center gap-1 ${
-                !camera.isCharging && camera.batteryLevel <= 20 ? 'text-rose-300' : 'text-slate-100'
+                !camera.isCharging && camera.batteryLevel <= 20 ? 'text-rose-300' : 'text-stone-100'
               }`}
             >
               {camera.isCharging ? (
@@ -328,8 +326,8 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
           onClick={() => setMuted((m) => !m)}
           className={`min-h-[44px] px-2 rounded-2xl border text-xs font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer ${
             muted
-              ? 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-500'
-              : 'border-teal-600/40 bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-300'
+              ? 'border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 text-stone-500'
+              : 'border-emerald-700/40 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
           }`}
         >
           {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -342,42 +340,42 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
           className={`min-h-[44px] px-2 rounded-2xl border text-xs font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer ${
             isTalking
               ? 'border-rose-600 bg-rose-600 text-white'
-              : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+              : 'border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
           }`}
         >
-          {isTalking ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4 text-slate-400" />}
+          {isTalking ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4 text-stone-400" />}
           <span>{isTalking ? 'Talking' : 'Talk'}</span>
         </button>
 
         <button
           type="button"
           onClick={handleDownloadSnapshot}
-          className="min-h-[44px] px-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer"
+          className="min-h-[44px] px-2 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200 flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer"
         >
-          <Camera className="w-4 h-4 text-slate-500" />
+          <Camera className="w-4 h-4 text-stone-500" />
           <span>Snap</span>
         </button>
 
         <button
           type="button"
           onClick={() => setShowControls((s) => !s)}
-          className="min-h-[44px] px-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer"
+          className="min-h-[44px] px-2 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200 flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer"
         >
-          <Moon className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-          <span>{showControls ? 'Less' : 'Optics'}</span>
+          <Moon className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+          <span>{showControls ? 'Hide' : 'Controls'}</span>
         </button>
       </div>
 
       {showControls && (
-        <div className="pt-3 space-y-3 border-t border-slate-100 dark:border-slate-800">
+        <div className="pt-3 space-y-3 border-t border-stone-100 dark:border-stone-800">
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-600 dark:text-slate-400 font-medium">Night Vision Filter</span>
-              <span className="font-mono font-semibold text-teal-700 dark:text-teal-400">
-                Gain {effectiveGain.toFixed(1)}x
+              <span className="text-stone-600 dark:text-stone-400 font-medium">Night vision</span>
+              <span className="font-mono font-semibold text-emerald-800 dark:text-emerald-400 tabular-nums">
+                {effectiveGain.toFixed(1)}x
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
               {(
                 [
                   { id: 'ir-green', label: 'IR Green' },
@@ -395,8 +393,8 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
                   }}
                   className={`min-h-[36px] rounded-xl text-[11px] font-semibold cursor-pointer transition ${
                     effectivePreset === p.id
-                      ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-white shadow-xs'
+                      : 'text-stone-500 dark:text-stone-400'
                   }`}
                 >
                   {p.label}
@@ -414,7 +412,7 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
                 setLocalGain(g);
                 onSendCommand({ type: 'set-night-vision', preset: effectivePreset, irGain: g });
               }}
-              className="w-full accent-teal-700 dark:accent-teal-400 cursor-pointer"
+              className="w-full accent-emerald-800 dark:accent-emerald-400 cursor-pointer"
               aria-label="Viewer night vision digital gain"
             />
           </div>
@@ -426,8 +424,8 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
               onClick={() => onSendCommand({ type: 'toggle-torch' })}
               className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 camera.torchOn
-                  ? 'border-teal-600 bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-300'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                  ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                  : 'border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
               }`}
             >
               <Flashlight className="w-3.5 h-3.5" />
@@ -439,8 +437,8 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
               onClick={() => onSendCommand({ type: 'toggle-screen-glow' })}
               className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
                 camera.screenGlow
-                  ? 'border-teal-600 bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-300'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                  ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                  : 'border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
               }`}
             >
               <Sun className="w-3.5 h-3.5" />
@@ -452,20 +450,20 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
               onClick={() => onSendCommand({ type: 'toggle-blackout' })}
               className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
                 camera.blackoutActive
-                  ? 'border-teal-600 bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-300'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                  ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                  : 'border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
               }`}
             >
               <EyeOff className="w-3.5 h-3.5" />
-              <span>{camera.blackoutActive ? 'OLED Off' : 'Dim Cam'}</span>
+              <span>{camera.blackoutActive ? 'Screen Off' : 'Blackout'}</span>
             </button>
 
             <button
               type="button"
               onClick={onToggleExpand}
-              className="min-h-[40px] px-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="min-h-[40px] px-2.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 text-[11px] font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
             >
-              {expanded ? 'Grid View' : 'Expand'}
+              {expanded ? 'Grid' : 'Expand'}
             </button>
           </div>
 
@@ -485,8 +483,8 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
                   onClick={() => onSendCommand({ type: 'set-lullaby', track: t.id as LullabyTrack })}
                   className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-semibold border cursor-pointer ${
                     camera.lullaby === t.id
-                      ? 'border-teal-600 bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950'
-                      : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
+                      ? 'border-emerald-700 bg-emerald-800 text-white dark:bg-emerald-400 dark:text-stone-950'
+                      : 'border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 text-stone-600 dark:text-stone-400'
                   }`}
                 >
                   {t.label}
@@ -503,7 +501,7 @@ const CameraFeedCard: React.FC<CameraFeedCardProps> = ({
                 })
               }
               aria-label="Remote camera quality profile"
-              className="min-h-[34px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2.5 text-[11px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="min-h-[34px] rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 px-2.5 text-[11px] font-medium text-stone-700 dark:text-stone-200 cursor-pointer"
             >
               {(Object.keys(STREAM_PROFILES) as StreamProfileId[]).map((pid) => (
                 <option key={pid} value={pid}>
@@ -735,21 +733,21 @@ export const ParentViewerView: React.FC<ParentViewerViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] p-4 sm:p-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
-            <span className={wsStatus === 'connected' ? 'text-teal-700 dark:text-teal-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold'}>
-              {wsStatus === 'connected' ? 'ROOM LINKED' : 'RECONNECTING'}
+          <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400 tabular-nums">
+            <span className={wsStatus === 'connected' ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold'}>
+              {wsStatus === 'connected' ? 'Connected' : 'Reconnecting'}
             </span>
             <span aria-hidden="true">·</span>
-            <span>ROOM {roomCode}</span>
+            <span>Room {roomCode}</span>
             <span aria-hidden="true">·</span>
             <span>
-              {cameras.length} CAMERA{cameras.length === 1 ? '' : 'S'}
+              {cameras.length} camera{cameras.length === 1 ? '' : 's'}
             </span>
           </div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white mt-0.5">
-            Parent Room Station
+          <h2 className="font-display text-lg font-semibold text-stone-900 dark:text-white mt-0.5">
+            Parent Viewer
           </h2>
         </div>
 
@@ -757,7 +755,7 @@ export const ParentViewerView: React.FC<ParentViewerViewProps> = ({
           <button
             type="button"
             onClick={() => playAlertChime('warning')}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="min-h-[42px] px-3.5 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
           >
             Test Chime
           </button>
@@ -765,36 +763,34 @@ export const ParentViewerView: React.FC<ParentViewerViewProps> = ({
           <button
             type="button"
             onClick={onToggleAlarm}
-            className={`inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+            className={`inline-flex items-center gap-2 min-h-[42px] px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
               alarmArmed
                 ? 'border-rose-600 bg-rose-600 text-white'
-                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-500'
+                : 'border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-stone-500'
             }`}
           >
             {alarmArmed ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
-            <span>{alarmArmed ? 'Alarm Armed' : 'Alarm Muted'}</span>
+            <span>{alarmArmed ? 'Alarm On' : 'Muted'}</span>
           </button>
 
           <button
             type="button"
             onClick={onLeaveViewer}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="min-h-[42px] px-3.5 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
           >
-            Switch Role
+            Leave
           </button>
         </div>
       </div>
 
       {cameras.length === 0 ? (
-        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] p-10 text-center max-w-xl mx-auto">
-          <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-500/15 flex items-center justify-center mx-auto mb-3">
-            <Camera className="w-6 h-6 text-teal-700 dark:text-teal-400" />
-          </div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-            Waiting for a Camera Phone in Room {roomCode}
+        <div className="rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] p-10 text-center max-w-md mx-auto">
+          <Camera className="w-6 h-6 text-stone-400 mx-auto mb-3" />
+          <h3 className="text-base font-semibold text-stone-900 dark:text-white">
+            Waiting for camera in Room {roomCode}
           </h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-            Open CribWatch on your baby-room phone(s), select <strong className="text-slate-800 dark:text-slate-200">Baby Camera</strong>, enter Room Code <strong className="font-mono text-teal-700 dark:text-teal-400">{roomCode}</strong>, and tap Launch. Live video appears here automatically.
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5 leading-relaxed">
+            Start <strong className="text-stone-800 dark:text-stone-200">Baby Camera</strong> on your other phone with Room <strong className="font-mono text-stone-800 dark:text-stone-200">{roomCode}</strong>.
           </p>
         </div>
       ) : (

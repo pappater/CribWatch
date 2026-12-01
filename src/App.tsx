@@ -3,17 +3,17 @@ import {
   Activity,
   Bell,
   Camera,
+  Check,
+  Copy,
   Eye,
-  MonitorSmartphone,
   Moon,
-  ShieldCheck,
+  SlidersHorizontal,
   Sun,
   WifiOff,
 } from 'lucide-react';
 import { AlertsTimelineView } from './components/AlertsTimelineView';
 import { CameraUnitView } from './components/CameraUnitView';
 import { ParentViewerView } from './components/ParentViewerView';
-import { PWAInstallButton } from './components/PWAInstallButton';
 import { StabilityAndSetupView } from './components/StabilityAndSetupView';
 import { useOnlineStatus } from './hooks/usePWAInstall';
 import { useSignaling } from './hooks/useSignaling';
@@ -23,19 +23,23 @@ import type {
   MonitorAlert,
   RemoteCommand,
   RtcSignalPayload,
+  SignalingTransport,
   StabilitySettings,
 } from './types';
 import { playAlertChime } from './utils/audioEngine';
 
-type AppTab = 'monitor' | 'alerts' | 'stability' | 'setup';
+type AppTab = 'monitor' | 'alerts' | 'settings';
 type ThemeMode = 'light' | 'dark';
 
 const STORAGE_KEYS = {
   deviceId: 'cribwatch_device_id',
   roomCode: 'cribwatch_room_code',
+  roomPin: 'cribwatch_room_pin',
   deviceName: 'cribwatch_device_name',
   stability: 'cribwatch_stability',
+  signalingMode: 'cribwatch_signaling_mode',
   signalingUrl: 'cribwatch_signaling_url',
+  mqttBrokerUrl: 'cribwatch_mqtt_broker',
   theme: 'cribwatch_theme',
 };
 
@@ -100,17 +104,36 @@ export default function App() {
 
   const [roomCode, setRoomCode] = useState<string>(() => {
     try {
+      const param = new URLSearchParams(window.location.search).get('room');
+      if (param) {
+        const clean = param.trim().toUpperCase();
+        localStorage.setItem(STORAGE_KEYS.roomCode, clean);
+        return clean;
+      }
       return localStorage.getItem(STORAGE_KEYS.roomCode) || '4829';
     } catch {
       return '4829';
     }
   });
 
+  const [roomPin, setRoomPin] = useState<string>(() => {
+    try {
+      const param = new URLSearchParams(window.location.search).get('pin');
+      if (param !== null) {
+        localStorage.setItem(STORAGE_KEYS.roomPin, param);
+        return param;
+      }
+      return localStorage.getItem(STORAGE_KEYS.roomPin) || '';
+    } catch {
+      return '';
+    }
+  });
+
   const [deviceName, setDeviceName] = useState<string>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEYS.deviceName) || 'Nursery Phone';
+      return localStorage.getItem(STORAGE_KEYS.deviceName) || '';
     } catch {
-      return 'Nursery Phone';
+      return '';
     }
   });
 
@@ -118,7 +141,26 @@ export default function App() {
   const [activeRole, setActiveRole] = useState<DeviceRole | null>(null);
   const [alarmArmed, setAlarmArmed] = useState(true);
   const [unreadAlerts, setUnreadAlerts] = useState(0);
+  const [copiedLobbyLink, setCopiedLobbyLink] = useState(false);
   const [stability, setStability] = useState<StabilitySettings>(() => loadStability());
+
+  const [signalingMode, setSignalingMode] = useState<SignalingTransport>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('signal') || params.get('mode') === 'ws') {
+        localStorage.setItem(STORAGE_KEYS.signalingMode, 'ws');
+        return 'ws';
+      }
+      if (params.get('mode') === 'mqtt') {
+        localStorage.setItem(STORAGE_KEYS.signalingMode, 'mqtt');
+        return 'mqtt';
+      }
+      return localStorage.getItem(STORAGE_KEYS.signalingMode) === 'ws' ? 'ws' : 'mqtt';
+    } catch {
+      return 'mqtt';
+    }
+  });
+
   const [signalingUrl, setSignalingUrl] = useState<string>(() => {
     try {
       const param = new URLSearchParams(window.location.search).get('signal');
@@ -132,6 +174,23 @@ export default function App() {
     }
   });
 
+  const [mqttBrokerUrl, setMqttBrokerUrl] = useState<string>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.mqttBrokerUrl) || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const handleChangeSignalingMode = useCallback((nextMode: SignalingTransport) => {
+    setSignalingMode(nextMode);
+    try {
+      localStorage.setItem(STORAGE_KEYS.signalingMode, nextMode);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   const handleChangeSignalingUrl = useCallback((nextUrl: string) => {
     setSignalingUrl(nextUrl);
     try {
@@ -141,9 +200,27 @@ export default function App() {
     }
   }, []);
 
+  const handleChangeMqttBrokerUrl = useCallback((nextUrl: string) => {
+    setMqttBrokerUrl(nextUrl);
+    try {
+      localStorage.setItem(STORAGE_KEYS.mqttBrokerUrl, nextUrl);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const handleChangeRoomPin = useCallback((nextPin: string) => {
+    setRoomPin(nextPin);
+    try {
+      localStorage.setItem(STORAGE_KEYS.roomPin, nextPin);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   const [localDevice, setLocalDevice] = useState<DeviceInfo>(() => ({
     id: deviceId,
-    name: deviceName,
+    name: deviceName || 'Crib Cam 1',
     role: 'viewer',
     joinedAt: Date.now(),
     lastSeen: Date.now(),
@@ -228,6 +305,7 @@ export default function App() {
 
   const {
     wsStatus,
+    activeBroker,
     devices,
     alerts,
     updateDeviceState,
@@ -237,14 +315,38 @@ export default function App() {
     clearAlerts,
   } = useSignaling({
     roomCode,
+    roomPin,
     deviceInfo: activeRole ? localDevice : null,
     enabled: activeRole !== null && roomCode.trim().length >= 3,
     autoReconnect: stability.autoReconnect,
+    signalingMode,
     signalingUrl,
+    mqttBrokerUrl,
     onSignal: (fromId, signal) => signalHandlerRef.current?.(fromId, signal),
     onRemoteCommand: (fromId, cmd) => commandHandlerRef.current?.(fromId, cmd),
     onNewAlert: handleIncomingAlert,
   });
+
+  const handleCopyLobbyPairLink = async () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      url.search = '';
+      url.hash = '';
+      url.searchParams.set('room', roomCode.trim().toUpperCase() || '4829');
+      if (roomPin.trim()) {
+        url.searchParams.set('pin', roomPin.trim());
+      }
+      if (signalingMode === 'ws' && signalingUrl.trim()) {
+        url.searchParams.set('signal', signalingUrl.trim());
+      }
+      await navigator.clipboard.writeText(url.toString());
+      setCopiedLobbyLink(true);
+      window.setTimeout(() => setCopiedLobbyLink(false), 2000);
+    } catch {
+      // Ignore clipboard restrictions
+    }
+  };
 
   const handleUpdateLocalDevice = useCallback(
     (patch: Partial<DeviceInfo>, lightweight = false) => {
@@ -257,12 +359,11 @@ export default function App() {
   const launchRole = (role: DeviceRole) => {
     const cleanRoom = roomCode.trim().toUpperCase() || '4829';
     setRoomCode(cleanRoom);
-    const defaultLabel =
-      deviceName.trim() === 'Nursery Phone' || !deviceName.trim()
-        ? role === 'camera'
-          ? 'Crib Cam 1'
-          : 'Parent Station'
-        : deviceName.trim();
+    const defaultLabel = deviceName.trim()
+      ? deviceName.trim()
+      : role === 'camera'
+        ? 'Crib Cam 1'
+        : 'Parent Phone';
     setDeviceName(defaultLabel);
     setLocalDevice((prev) => ({
       ...prev,
@@ -287,29 +388,31 @@ export default function App() {
     }
   };
 
+  const alertCountLabel = unreadAlerts > 0 ? unreadAlerts : alerts.length;
+
   return (
-    <div className="min-h-screen bg-[#F3F6F9] dark:bg-[#0B1117] text-slate-900 dark:text-slate-100 flex flex-col pb-20 md:pb-10 transition-colors duration-200">
-      {/* Top Bar Contract: 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-30 h-12 md:h-14 border-b border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-[#0B1117]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto h-full px-4 flex items-center justify-between gap-8">
+    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0B0E11] text-stone-900 dark:text-stone-100 flex flex-col pb-20 md:pb-12 transition-colors duration-200">
+      {/* Clean 3-Zone Top Bar */}
+      <header className="sticky top-0 z-30 h-14 border-b border-stone-200/80 dark:border-stone-800/80 bg-[#FAF9F6]/90 dark:bg-[#0B0E11]/90 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
           <a
             href="#monitor"
             onClick={(e) => {
               e.preventDefault();
               switchTab('monitor');
             }}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
+            className="font-display text-lg font-semibold tracking-tight text-stone-900 dark:text-white whitespace-nowrap shrink-0"
           >
             CribWatch
           </a>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-400">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-stone-500 dark:text-stone-400">
             <button
               type="button"
               onClick={() => switchTab('monitor')}
-              className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'monitor'
-                  ? 'text-teal-700 dark:text-teal-400 font-semibold underline underline-offset-8 decoration-2 decoration-teal-700 dark:decoration-teal-400'
+                  ? 'text-stone-900 dark:text-white font-semibold underline underline-offset-8 decoration-2 decoration-emerald-700 dark:decoration-emerald-400'
                   : ''
               }`}
             >
@@ -318,187 +421,172 @@ export default function App() {
             <button
               type="button"
               onClick={() => switchTab('alerts')}
-              className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                 activeTab === 'alerts'
-                  ? 'text-teal-700 dark:text-teal-400 font-semibold underline underline-offset-8 decoration-2 decoration-teal-700 dark:decoration-teal-400'
+                  ? 'text-stone-900 dark:text-white font-semibold underline underline-offset-8 decoration-2 decoration-emerald-700 dark:decoration-emerald-400'
                   : ''
               }`}
             >
-              Alerts{unreadAlerts > 0 ? ` (${unreadAlerts})` : alerts.length > 0 ? ` (${alerts.length})` : ''}
+              Alerts{alertCountLabel > 0 ? ` (${alertCountLabel})` : ''}
             </button>
             <button
               type="button"
-              onClick={() => switchTab('stability')}
-              className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'stability'
-                  ? 'text-teal-700 dark:text-teal-400 font-semibold underline underline-offset-8 decoration-2 decoration-teal-700 dark:decoration-teal-400'
+              onClick={() => switchTab('settings')}
+              className={`hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'settings'
+                  ? 'text-stone-900 dark:text-white font-semibold underline underline-offset-8 decoration-2 decoration-emerald-700 dark:decoration-emerald-400'
                   : ''
               }`}
             >
-              Stability
-            </button>
-            <button
-              type="button"
-              onClick={() => switchTab('setup')}
-              className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'setup'
-                  ? 'text-teal-700 dark:text-teal-400 font-semibold underline underline-offset-8 decoration-2 decoration-teal-700 dark:decoration-teal-400'
-                  : ''
-              }`}
-            >
-              4-Phone Setup
+              Settings
             </button>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <PWAInstallButton compact />
+          <div className="flex items-center shrink-0">
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+              className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#12161B] text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-900 transition whitespace-nowrap shrink-0 cursor-pointer"
+              aria-label="Toggle light or dark theme"
+            >
+              {theme === 'light' ? (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-stone-600" />
+                  <span>Night</span>
+                </>
+              ) : (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Daylight</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-4 md:py-6 space-y-4">
-        {/* Workspace Toolbar: Room summary + Daylight / Bedside Night Mode Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
-            <span>ROOM {roomCode}</span>
-            <span aria-hidden="true">·</span>
-            <span>{alerts.length} ALERTS SAVED</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-            className="inline-flex items-center gap-2 min-h-[38px] px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
-          >
-            {theme === 'light' ? (
-              <>
-                <Moon className="w-3.5 h-3.5 text-teal-700" />
-                <span>Bedside Night Mode</span>
-              </>
-            ) : (
-              <>
-                <Sun className="w-3.5 h-3.5 text-amber-400" />
-                <span>Daylight Console</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* GitHub Pages Static Hosting Notice (when hosted on *.github.io) */}
-        {activeTab === 'monitor' &&
-          activeRole === null &&
-          typeof window !== 'undefined' &&
-          window.location.hostname.endsWith('github.io') &&
-          !signalingUrl.trim() && (
-            <div className="rounded-3xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 p-4 sm:p-5 space-y-2.5">
-              <div className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-                GitHub Pages Hosting Detected — Connect Signaling Server
-              </div>
-              <p className="text-xs text-amber-800 dark:text-amber-200/90 leading-relaxed">
-                GitHub Pages serves static files only, so paste your signaling server’s <span className="font-mono font-semibold">wss://</span> URL below (for example from <span className="font-mono">cloudflared tunnel --url http://localhost:3000</span> or a deployed Node server). Video &amp; audio still stream directly over your home Wi-Fi.
-              </p>
-              <input
-                type="url"
-                value={signalingUrl}
-                onChange={(e) => handleChangeSignalingUrl(e.target.value)}
-                placeholder="Paste wss://your-tunnel.trycloudflare.com"
-                className="w-full min-h-[44px] rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-white dark:bg-slate-950 px-3.5 font-mono text-xs text-slate-900 dark:text-amber-300 focus:outline-none focus:border-teal-600"
-              />
-            </div>
-          )}
-
-        {/* Lobby / Hardware Launcher (only when no role is running yet and on Monitor tab) */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 md:py-10">
+        {/* Minimalist Parent Pairing Form */}
         {activeTab === 'monitor' && activeRole === null && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* Left Control Dock */}
-            <div className="lg:col-span-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] p-6 flex flex-col justify-between gap-6">
+          <div className="min-h-[calc(100vh-11rem)] flex items-center justify-center">
+            <div className="w-full max-w-md rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] p-6 sm:p-8 space-y-6">
+              <div className="space-y-1">
+                <h1 className="font-display text-2xl font-semibold tracking-tight text-stone-900 dark:text-white [text-wrap:balance]">
+                  Connect a device
+                </h1>
+                <p className="text-sm text-stone-500 dark:text-stone-400">
+                  Enter the same room code on your camera phone and parent screen.
+                </p>
+              </div>
+
+              {/* Role */}
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
+                <button
+                  type="button"
+                  onClick={() => setSelectedLauncherRole('camera')}
+                  className={`min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition whitespace-nowrap cursor-pointer ${
+                    selectedLauncherRole === 'camera'
+                      ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-white shadow-xs'
+                      : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
+                  }`}
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>Baby Camera</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedLauncherRole('viewer')}
+                  className={`min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition whitespace-nowrap cursor-pointer ${
+                    selectedLauncherRole === 'viewer'
+                      ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-white shadow-xs'
+                      : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
+                  }`}
+                >
+                  <Eye className="w-4 h-4" />
+                  <span>Parent Viewer</span>
+                </button>
+              </div>
+
               <div className="space-y-4">
                 <div>
-                  <div className="text-xs font-mono font-semibold text-teal-700 dark:text-teal-400">
-                    HOME WI-FI NURSERY CONSOLE
-                  </div>
-                  <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white leading-tight mt-1.5 [text-wrap:balance]">
-                    Pair Your Phones &amp; Laptop in Seconds
-                  </h1>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
-                    Turn spare Android phones into night-vision crib cameras and monitor them from your bedside phone or laptop with real-time motion and cry detection.
-                  </p>
-                </div>
-
-                {/* Tactile Segmented Role Switch */}
-                <div className="space-y-2">
-                  <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    01. Select This Device’s Role
-                  </span>
-                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedLauncherRole('camera')}
-                      className={`min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${
-                        selectedLauncherRole === 'camera'
-                          ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      <Camera className="w-4 h-4" />
-                      <span>Baby Camera</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedLauncherRole('viewer')}
-                      className={`min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${
-                        selectedLauncherRole === 'viewer'
-                          ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      <Eye className="w-4 h-4" />
-                      <span>Parent Viewer</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Room Code & Label Inputs */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="room-code-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      02. Room Code
-                    </label>
-                    <div className="flex gap-1.5">
-                      <input
-                        id="room-code-input"
-                        type="text"
-                        maxLength={10}
-                        value={roomCode}
-                        onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                        placeholder="4829"
-                        className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 font-mono text-sm font-semibold text-teal-800 dark:text-teal-300 tracking-wider focus:outline-none focus:border-teal-600"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRoomCode(String(Math.floor(1000 + Math.random() * 9000)))
-                        }
-                        className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0 cursor-pointer"
-                      >
-                        New
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="device-name-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      03. Device Label
-                    </label>
+                  <label
+                    htmlFor="room-code-input"
+                    className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
+                  >
+                    Room code
+                  </label>
+                  <div className="flex gap-2">
                     <input
-                      id="device-name-input"
+                      id="room-code-input"
+                      type="text"
+                      maxLength={12}
+                      value={roomCode}
+                      onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+                      placeholder="4829"
+                      className="w-full min-h-[46px] rounded-2xl border border-stone-300 dark:border-stone-700 bg-[#FAF9F6] dark:bg-stone-950 px-4 font-mono text-sm font-semibold text-stone-900 dark:text-white tracking-wider focus:outline-none focus:border-emerald-700 dark:focus:border-emerald-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRoomCode(String(Math.floor(1000 + Math.random() * 9000)))
+                      }
+                      className="min-h-[46px] px-4 rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      New
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="device-name-input"
+                    className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
+                  >
+                    Device name
+                  </label>
+                  <input
+                    id="device-name-input"
+                    type="text"
+                    maxLength={24}
+                    value={deviceName}
+                    onChange={(e) => setDeviceName(e.target.value)}
+                    placeholder={
+                      selectedLauncherRole === 'camera' ? 'Crib Cam 1' : 'Parent Phone'
+                    }
+                    className="w-full min-h-[46px] rounded-2xl border border-stone-300 dark:border-stone-700 bg-[#FAF9F6] dark:bg-stone-950 px-4 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:border-emerald-700 dark:focus:border-emerald-400"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="room-pin-input"
+                    className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
+                  >
+                    Private PIN <span className="text-stone-400 font-normal">(optional)</span>
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="room-pin-input"
                       type="text"
                       maxLength={24}
-                      value={deviceName}
-                      onChange={(e) => setDeviceName(e.target.value)}
-                      placeholder="e.g. Crib Cam 1"
-                      className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-teal-600"
+                      value={roomPin}
+                      onChange={(e) => handleChangeRoomPin(e.target.value)}
+                      placeholder="Leave blank or match on both devices"
+                      className="w-full min-h-[46px] rounded-2xl border border-stone-300 dark:border-stone-700 bg-[#FAF9F6] dark:bg-stone-950 px-4 font-mono text-xs text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:border-emerald-700 dark:focus:border-emerald-400"
                     />
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyLobbyPairLink()}
+                      className="min-h-[46px] px-3.5 rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                      title="Copy invite link with room code and PIN"
+                    >
+                      {copiedLobbyLink ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>{copiedLobbyLink ? 'Copied' : 'Copy Link'}</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -506,104 +594,25 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => launchRole(selectedLauncherRole)}
-                className="w-full min-h-[52px] rounded-2xl bg-teal-700 hover:bg-teal-600 dark:bg-teal-500 dark:hover:bg-teal-400 text-white dark:text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition cursor-pointer"
+                className="w-full min-h-[50px] rounded-2xl bg-emerald-800 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-stone-950 font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition cursor-pointer"
               >
                 {selectedLauncherRole === 'camera' ? (
                   <>
                     <Camera className="w-4 h-4" />
-                    <span>Start Baby Camera Unit</span>
+                    <span>Start Camera</span>
                   </>
                 ) : (
                   <>
                     <Eye className="w-4 h-4" />
-                    <span>Open Parent Viewer Station</span>
+                    <span>Open Viewer</span>
                   </>
                 )}
               </button>
             </div>
-
-            {/* Right Hardware Overview Stage */}
-            <div className="lg:col-span-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C26] p-6 flex flex-col justify-between gap-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                      SYSTEM ARCHITECTURE
-                    </div>
-                    <h2 className="text-lg font-semibold text-slate-900 dark:text-white mt-0.5">
-                      Built for 4-Device Overnight Monitoring
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => switchTab('alerts')}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                  >
-                    View {alerts.length} Saved Alerts →
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {[
-                    {
-                      title: 'Infrared-Style Low-Light Boost',
-                      detail: 'IR Green, IR Mono & up to 3.5x digital shadow gain plus optional screen nightlight glow.',
-                    },
-                    {
-                      title: 'Crib Motion & Cry Detection',
-                      detail: 'Frame-differencing motion zone + live dB cry trigger with instant JPEG snapshots.',
-                    },
-                    {
-                      title: 'OLED Blackout & Wake Lock',
-                      detail: 'Turns the bedroom phone display completely off while keeping camera, mic & WebRTC awake.',
-                    },
-                    {
-                      title: 'Multi-Camera & Two-Way Talk',
-                      detail: 'Watch 2–3 bedroom angles simultaneously from phones or laptop with remote white noise.',
-                    },
-                  ].map((item) => (
-                    <div
-                      key={item.title}
-                      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-4"
-                    >
-                      <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {item.title}
-                      </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-                        {item.detail}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Quick Launch Alternate Button Row */}
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-                <span>
-                  Direct local Wi-Fi WebRTC · Zero cloud video storage
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => launchRole('camera')}
-                    className="min-h-[38px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
-                  >
-                    Quick Camera
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => launchRole('viewer')}
-                    className="min-h-[38px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
-                  >
-                    Quick Viewer
-                  </button>
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
-        {/* Keep active Camera / Viewer mounted across tab switches so live stream never drops! */}
+        {/* Active Camera / Viewer remain mounted across tab switches */}
         {activeRole === 'camera' && (
           <div className={activeTab === 'monitor' ? 'block' : 'hidden'}>
             <CameraUnitView
@@ -647,15 +656,21 @@ export default function App() {
           />
         )}
 
-        {(activeTab === 'stability' || activeTab === 'setup') && (
+        {activeTab === 'settings' && (
           <StabilityAndSetupView
-            mode={activeTab}
             roomCode={roomCode}
+            roomPin={roomPin}
+            onChangeRoomPin={handleChangeRoomPin}
             devices={devices}
             stability={stability}
             onChangeStability={handleChangeStability}
+            signalingMode={signalingMode}
+            onChangeSignalingMode={handleChangeSignalingMode}
             signalingUrl={signalingUrl}
             onChangeSignalingUrl={handleChangeSignalingUrl}
+            mqttBrokerUrl={mqttBrokerUrl}
+            onChangeMqttBrokerUrl={handleChangeMqttBrokerUrl}
+            activeBroker={activeBroker}
           />
         )}
       </main>
@@ -663,23 +678,23 @@ export default function App() {
       {!isOnline && (
         <div className="fixed bottom-16 md:bottom-4 left-4 z-40 flex items-center gap-2 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg">
           <WifiOff className="w-4 h-4" />
-          <span>Wi-Fi Disconnected — Waiting to Rejoin</span>
+          <span>Offline · Waiting to reconnect</span>
         </div>
       )}
 
-      {/* Mobile Bottom Thumb-Zone Navigation */}
+      {/* Minimalist 3-Tab Mobile Bottom Bar */}
       <nav
         aria-label="Primary mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0B1117]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF9F6]/95 dark:bg-[#0B0E11]/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 pb-safe"
       >
-        <div className="grid grid-cols-4 items-center h-14">
+        <div className="grid grid-cols-3 items-center h-14">
           <button
             type="button"
             onClick={() => switchTab('monitor')}
             className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
               activeTab === 'monitor'
-                ? 'text-teal-700 dark:text-teal-400'
-                : 'text-slate-500 dark:text-slate-400'
+                ? 'text-emerald-800 dark:text-emerald-400'
+                : 'text-stone-500 dark:text-stone-400'
             }`}
           >
             <Activity className="w-5 h-5" />
@@ -689,42 +704,29 @@ export default function App() {
           <button
             type="button"
             onClick={() => switchTab('alerts')}
-            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer tabular-nums ${
               activeTab === 'alerts'
-                ? 'text-teal-700 dark:text-teal-400'
-                : 'text-slate-500 dark:text-slate-400'
+                ? 'text-emerald-800 dark:text-emerald-400'
+                : 'text-stone-500 dark:text-stone-400'
             }`}
           >
             <Bell className="w-5 h-5" />
             <span className="text-[10px] font-semibold">
-              Alerts{unreadAlerts > 0 ? ` (${unreadAlerts})` : alerts.length > 0 ? ` (${alerts.length})` : ''}
+              Alerts{alertCountLabel > 0 ? ` (${alertCountLabel})` : ''}
             </span>
           </button>
 
           <button
             type="button"
-            onClick={() => switchTab('stability')}
+            onClick={() => switchTab('settings')}
             className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
-              activeTab === 'stability'
-                ? 'text-teal-700 dark:text-teal-400'
-                : 'text-slate-500 dark:text-slate-400'
+              activeTab === 'settings'
+                ? 'text-emerald-800 dark:text-emerald-400'
+                : 'text-stone-500 dark:text-stone-400'
             }`}
           >
-            <ShieldCheck className="w-5 h-5" />
-            <span className="text-[10px] font-semibold">Stability</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => switchTab('setup')}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
-              activeTab === 'setup'
-                ? 'text-teal-700 dark:text-teal-400'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            <MonitorSmartphone className="w-5 h-5" />
-            <span className="text-[10px] font-semibold">4-Phone</span>
+            <SlidersHorizontal className="w-5 h-5" />
+            <span className="text-[10px] font-semibold">Settings</span>
           </button>
         </div>
       </nav>

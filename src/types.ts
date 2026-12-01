@@ -2,6 +2,8 @@ export type DeviceRole = 'camera' | 'viewer';
 
 export type SignalingTransport = 'mqtt' | 'ws';
 
+export type ThemePreference = 'system' | 'light' | 'dark';
+
 export type NightVisionPreset = 'off' | 'ir-green' | 'ir-mono' | 'low-light';
 
 export type LullabyTrack = 'off' | 'pink-noise' | 'rain' | 'shush';

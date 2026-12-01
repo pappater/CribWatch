@@ -35,16 +35,16 @@ export const AlertsTimelineView: React.FC<AlertsTimelineViewProps> = ({
     <div className="max-w-4xl mx-auto space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-stone-900 dark:text-white">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-[#292421] dark:text-white">
             Alerts
           </h1>
-          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
+          <p className="text-xs text-[#6A6157] dark:text-stone-400 mt-0.5 tabular-nums">
             Room {roomCode} · {alerts.length} saved
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#EFE9DC] dark:bg-stone-900 border border-[#E3DCCF] dark:border-stone-800">
             {(
               [
                 { id: 'all', label: 'All' },
@@ -59,8 +59,8 @@ export const AlertsTimelineView: React.FC<AlertsTimelineViewProps> = ({
                 onClick={() => setFilter(tab.id)}
                 className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
                   filter === tab.id
-                    ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-white shadow-xs'
-                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                    ? 'bg-[#FAF7F0] dark:bg-stone-800 text-[#292421] dark:text-white shadow-xs'
+                    : 'text-[#6A6157] dark:text-stone-400 hover:text-[#292421] dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -72,7 +72,7 @@ export const AlertsTimelineView: React.FC<AlertsTimelineViewProps> = ({
             <button
               type="button"
               onClick={onClearAlerts}
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#12161B] hover:bg-stone-50 dark:hover:bg-stone-900 text-xs font-medium text-stone-700 dark:text-stone-300 inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#DDD4C5] dark:border-stone-800 bg-[#FAF7F0] dark:bg-[#191C21] hover:bg-white dark:hover:bg-stone-900 text-xs font-medium text-[#292421] dark:text-stone-300 inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear</span>
@@ -82,29 +82,29 @@ export const AlertsTimelineView: React.FC<AlertsTimelineViewProps> = ({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] p-12 text-center">
-          <Bell className="w-6 h-6 text-stone-400 mx-auto mb-3" />
-          <p className="text-sm font-medium text-stone-900 dark:text-white">
+        <div className="rounded-3xl border border-[#DDD4C5] dark:border-stone-800 bg-[#FAF7F0] dark:bg-[#191C21] p-12 text-center">
+          <Bell className="w-6 h-6 text-[#857B6F] mx-auto mb-3" />
+          <p className="text-sm font-medium text-[#292421] dark:text-white">
             No {filter === 'all' ? '' : `${filter} `}alerts yet
           </p>
-          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+          <p className="text-xs text-[#6A6157] dark:text-stone-400 mt-1">
             Motion, cry, and battery events appear here automatically.
           </p>
         </div>
       ) : (
-        <div className="rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-[#12161B] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
+        <div className="rounded-3xl border border-[#DDD4C5] dark:border-stone-800 bg-[#FAF7F0] dark:bg-[#191C21] divide-y divide-[#E8E1D3] dark:divide-stone-800/80 overflow-hidden">
           {filtered.map((alert) => (
             <div
               key={alert.id}
-              className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-stone-50/70 dark:hover:bg-stone-900/40 transition-colors"
+              className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#EFE9DC]/60 dark:hover:bg-stone-900/40 transition-colors"
             >
               <div className="flex items-start gap-3.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-900 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-xl bg-[#EFE9DC] dark:bg-stone-900 flex items-center justify-center shrink-0 mt-0.5">
                   {renderIcon(alert.type)}
                 </div>
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-stone-400 tabular-nums">
-                    <span className="font-medium text-stone-800 dark:text-stone-200">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#6A6157] dark:text-stone-400 tabular-nums">
+                    <span className="font-medium text-[#292421] dark:text-stone-200">
                       {alert.cameraName}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -112,13 +112,13 @@ export const AlertsTimelineView: React.FC<AlertsTimelineViewProps> = ({
                     {alert.value && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono text-stone-700 dark:text-stone-300">
+                        <span className="font-mono text-[#5C5349] dark:text-stone-300">
                           {alert.value}
                         </span>
                       </>
                     )}
                   </div>
-                  <p className="text-sm text-stone-900 dark:text-stone-100 mt-0.5">
+                  <p className="text-sm text-[#292421] dark:text-stone-100 mt-0.5">
                     {alert.message}
                   </p>
                 </div>
@@ -128,7 +128,7 @@ export const AlertsTimelineView: React.FC<AlertsTimelineViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setZoomedImage(alert.snapshotDataUrl!)}
-                  className="shrink-0 rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-700 hover:border-emerald-700 dark:hover:border-emerald-400 transition cursor-pointer w-full sm:w-32 aspect-video bg-stone-950"
+                  className="shrink-0 rounded-2xl overflow-hidden border border-[#DDD4C5] dark:border-stone-700 hover:border-[#0F5E5E] dark:hover:border-[#2EB3A8] transition cursor-pointer w-full sm:w-32 aspect-video bg-stone-950"
                 >
                   <img
                     src={alert.snapshotDataUrl}
